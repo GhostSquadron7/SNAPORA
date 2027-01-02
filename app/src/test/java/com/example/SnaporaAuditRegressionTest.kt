@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
+import android.os.Looper
 import androidx.core.graphics.createBitmap
 import androidx.exifinterface.media.ExifInterface
 import androidx.room.Room
@@ -30,6 +31,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,6 +41,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -92,12 +95,12 @@ class SnaporaAuditRegressionTest {
     }
 
     private suspend fun waitUntil(timeoutMs: Long = 5000L, predicate: () -> Boolean) {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            if (predicate()) return
-            delay(25)
+        withTimeout(timeoutMs) {
+            while (!predicate()) {
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+                delay(25)
+            }
         }
-        assertTrue("Condition was not satisfied within ${timeoutMs}ms", predicate())
     }
 
     private fun createAsymmetricMarkerBitmap(): Bitmap {
